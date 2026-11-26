@@ -12,7 +12,7 @@ Workflow:
 
 ## 1. pmx2godot.py  (T-pose + BoneMap, hierarchy untouched)
 
-    python pmx2godot.py INPUT OUTPUT_FOLDER --name Lilya --names Lilya_names.json
+    python pmx2godot.py INPUT OUTPUT_FOLDER --name Name --names Name_names.json
     python pmx2godot.py                          # GUI (both modes, every option has a description)
 
 INPUT = `.pmx`, `.zip` or a folder of models. Per model it writes `OUTPUT/<name>/`:
@@ -37,7 +37,7 @@ Knee_L, Ankle_L, Toe_L, finger names, D-bones `LegD_L` ...). Slots are detected 
 names **or from the bone hierarchy alone** (see "Finding the humanoid bones" below), so another model gets the same names
 without manual edits. Edit the json to change the style. If a slot is still wrong, `--map-file overrides.json`
 ({"LeftUpperArm": "bone name"}); those slots are never changed by the detection.
-`Lilya_names.json` is the full PMX->Blender list exported from `Lilya.blend`; use it once with `--names`, afterwards the
+`Name_names.json` is the full PMX->Blender list exported from `Name.blend`; use it once with `--names`, afterwards the
 copy in `<name>_names.json` is used.
 
 ### Finding the humanoid bones: names or hierarchy  (`--detect auto|names|structure`)
@@ -63,15 +63,15 @@ from the names when they exist; they are optional in Godot). Not handled: a rig 
 no toe bones, no fingers, twist bones, control legs under the hips, twin tails or long skirts were tested on real rigs (see the end).
 
 ### Collapsed knee/ankle pivots (on by default, `--no-fix-pivots` to disable)
-Some PMX exports put the knee and ankle bone heads at the hip (Lilya: Blender is correct, the exported PMX is not).
+Some PMX exports put the knee and ankle bone heads at the hip (Name: Blender is correct, the exported PMX is not).
 Then the legs have no length and animations cannot be retargeted. The script estimates the real pivots from the weight
-transition zones (vertices shared between thigh/shin and shin/foot). Check `Lilya_tree.txt`; override with
+transition zones (vertices shared between thigh/shin and shin/foot). Check `Name_tree.txt`; override with
 `--knee-height` / `--ankle-height` (metres above the lowest vertex).
 
 ### Mode 2: bonemap from an edited GLB
 After you changed bones in Blender and exported a GLB:
 
-    python pmx2godot.py --update-bonemap EDITED.glb --bonemap Lilya_bonemap.tres
+    python pmx2godot.py --update-bonemap EDITED.glb --bonemap Name_bonemap.tres
 
 Entries whose bone still exists are kept, the rest is re-detected. Printed as `+` added, `~` changed, `-` lost.
 Without `--bonemap` it uses the `*_bonemap.tres` in the GLB's folder; if there is none, a new one is written. `--fresh-bonemap` starts
@@ -95,8 +95,8 @@ This also works for **animation files**: run it on a source GLB with unusual bon
 
 ## 2. bake_animations.py  (any animation -> the model)
 
-    python bake_animations.py Lilya_tpose.glb anim1.glb anim2.glb folder_with_glbs Lilya_anim.glb
-    python bake_animations.py Lilya_anim.glb more.glb Lilya_anim.glb       # adds to the previous result
+    python bake_animations.py Name_tpose.glb anim1.glb anim2.glb folder_with_glbs Name_anim.glb
+    python bake_animations.py Name_anim.glb more.glb Name_anim.glb       # adds to the previous result
     python bake_animations.py                                              # GUI
 
 - Sources: any `.glb` with animations, with or without a mesh (Mixamo, Quaternius UAL1/UAL2, Blender exports, ...).
@@ -116,7 +116,7 @@ To use Godot's own retargeting instead: select `<name>_tpose.glb` > Import dock 
 `<name>_bonemap.tres` (the animation file gets its own BoneMap; Mixamo auto-maps).
 
 ## Checked and not checked
-Checked: Lilya and Carlotta convert; both outputs (and baked files) pass the Khronos glTF validator with 0 errors;
+Checked: Name and Carlotta convert; both outputs (and baked files) pass the Khronos glTF validator with 0 errors;
 arm directions after T-pose are exact and only arm-weighted vertices move; leg pivot estimate matches the Blender
 original (knee 0.538 m, ankle 0.113 m); the baker puts limb directions of synthetic sources on the model exactly.
 Hierarchy detection: on Carlotta (472 bones), UAL1 and UAL2 (65 bones) with every bone renamed to b0000, b0001, ...
@@ -126,9 +126,9 @@ Mode 1 was run on a synthetic PMX made from Carlotta's skeleton, mesh and weight
 left / right correct. With only the fingers, toes or one arm renamed the hierarchy fills in exactly the missing bones.
 26 of 27 synthetic mutations of those rigs pass (control legs + D legs + skirt, twist bones, no clavicle, no toes, one / two spine bones,
 two neck bones, arms hanging down, rotated 180 degrees, scaled x100, twin tails, hands without fingers, no weights).
-The one failure: a Lilya-style rig with control legs and **no weights at all** (nothing says which leg chain is the real one).
-**Not checked:** a real Lilya / other PMX through the new detection (not available while writing; with complete names
-`auto` keeps the name-based result, so Lilya should not change - compare the log line `slot detection:`), VRM / VRoid / Mixamo rigs
+The one failure: a Name-style rig with control legs and **no weights at all** (nothing says which leg chain is the real one).
+**Not checked:** a real Name / other PMX through the new detection (not available while writing; with complete names
+`auto` keeps the name-based result, so Name should not change - compare the log line `slot detection:`), VRM / VRoid / Mixamo rigs
 by hierarchy, import in a real Godot (no Godot available while writing), the GUI in a real window (only
 constructed with a stub tkinter), real Mixamo files (UAL1 / UAL2 were checked). Test one animation in Godot first.
 
