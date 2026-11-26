@@ -6,7 +6,7 @@ Two scripts, no Blender needed to run them. Python 3 + numpy (+ pillow for the p
 
 Workflow:
 
-    Blender: clean + rename bones (Lilya.blend)  ->  export .pmx
+    Blender: clean + rename bones  ->  export .pmx
     pmx2godot.py   .pmx  ->  <name>_tpose.glb + <name>_bonemap.tres
     bake_animations.py  <name>_tpose.glb + any animation files  ->  model with animations (repeat as often as you like)
 
