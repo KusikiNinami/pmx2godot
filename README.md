@@ -43,13 +43,23 @@ your_model.pmx ──► pmx2godot.py ──► model_tpose.glb + model_bonemap.
 | `pillow` (optional) | `_preview.png`, and converting `.tga` / `.bmp` textures to PNG. Without it only PNG and JPEG textures are embedded and no preview is drawn |
 | `tkinter` (optional) | the GUI only |
 
+**Linux (recommended): install from your distro's package manager.** No virtual environment needed, and the tools then run with the system Python:
+
+| distro | command (numpy + pillow + tkinter) |
+|---|---|
+| Arch | `sudo pacman -S python-numpy python-pillow tk` |
+| Debian / Ubuntu | `sudo apt install python3-numpy python3-pil python3-tk` |
+| Fedora | `sudo dnf install python3-numpy python3-pillow python3-tkinter` |
+
+**Windows, macOS, or any system without those packages: use pip.**
+
 ```
 python -m pip install numpy pillow
 ```
 
 Use `python3` instead of `python` on Linux and macOS, and `py` on Windows if `python` is not found.
 
-If pip refuses to install system-wide (recent Debian, Ubuntu, Fedora, Arch), use a virtual environment:
+If pip refuses to install system-wide (recent Debian, Ubuntu, Fedora, Arch), use the package manager above, or a virtual environment:
 
 ```
 python3 -m venv .venv
@@ -63,13 +73,7 @@ python3 -m venv .venv
 
 then run the `pip install` line above.
 
-`tkinter` ships with the python.org installers for Windows and macOS. On Linux install it from your package manager:
-
-| distro | command |
-|---|---|
-| Debian / Ubuntu | `sudo apt install python3-tk` |
-| Fedora | `sudo dnf install python3-tkinter` |
-| Arch | `sudo pacman -S tk` |
+`tkinter` ships with the python.org installers for Windows and macOS. On Linux it is included in the package-manager commands above (the `tk` / `python3-tk` / `python3-tkinter` part). A virtual environment created with `python3 -m venv` can use it too once it is installed on the system.
 
 Download the repository (`git clone https://github.com/KusikiNinami/pmx2godot` or the ZIP button) and keep these files together in one folder:
 
