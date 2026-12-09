@@ -141,7 +141,7 @@ Open two of the generated files:
 - **`<name>_preview.png`**: front and side picture. Red lines = humanoid bones found. The arms should be horizontal and the legs should have visible knees.
 - **`<name>_tree.txt`**: the whole bone tree. `*` marks a humanoid slot. The top of the file lists **warnings** (missing required slots, bones that carry weights outside the humanoid, long cloth chains). Fix anything listed under `REQUIRED humanoid slots not found` before you continue (see [Troubleshooting](#8-troubleshooting)).
 
-Optional slots (eyes, jaw, toes, fingers) may be empty. Godot accepts that.
+Eyes, jaw and fingers may be empty. The other slots (marked `*` in the [bone tree](#the-humanoid-bone-tree)) should be filled when your model has those bones.
 
 ### Step 4 (optional): edit the rig, then refresh the BoneMap
 
@@ -262,20 +262,20 @@ Exit code is `0` when every model converted, `2` when one failed or no `.pmx` wa
 
 ### The humanoid bone tree
 
-Godot's humanoid profile has 56 slots. This is the main tree they form, starting at `Root`. The names are Godot's slot names, not your bone names (the BoneMap connects the two). `*` = one of the 15 required slots. All other slots are optional, and a model may skip some of them (for example `Chest`, `UpperChest` or `Root`).
+Godot's humanoid profile has 56 slots. This is the main tree they form, starting at `Root`. The names are Godot's slot names, not your bone names (the BoneMap connects the two). `*` = important slots: map all of them when your model has those bones (checked in Godot's Bone Map editor). Eyes, jaw and fingers are not marked: they may stay empty.
 
 ```
-Root
+Root  *
 └─ Hips  *
    ├─ Spine  *
-   │  └─ Chest
-   │     └─ UpperChest
-   │        ├─ Neck
+   │  └─ Chest  *
+   │     └─ UpperChest  *
+   │        ├─ Neck  *
    │        │  └─ Head  *
    │        │     ├─ LeftEye
    │        │     ├─ RightEye
    │        │     └─ Jaw
-   │        ├─ LeftShoulder
+   │        ├─ LeftShoulder  *
    │        │  └─ LeftUpperArm  *
    │        │     └─ LeftLowerArm  *
    │        │        └─ LeftHand  *
@@ -284,19 +284,21 @@ Root
    │        │           ├─ LeftMiddleProximal → LeftMiddleIntermediate → LeftMiddleDistal
    │        │           ├─ LeftRingProximal → LeftRingIntermediate → LeftRingDistal
    │        │           └─ LeftLittleProximal → LeftLittleIntermediate → LeftLittleDistal
-   │        └─ RightShoulder
+   │        └─ RightShoulder  *
    │           └─ RightUpperArm  *
    │              └─ RightLowerArm  *
    │                 └─ RightHand  *   (+ 15 finger bones: the same as the left hand, with "Right")
    ├─ LeftUpperLeg  *
    │  └─ LeftLowerLeg  *
    │     └─ LeftFoot  *
-   │        └─ LeftToes
+   │        └─ LeftToes  *
    └─ RightUpperLeg  *
       └─ RightLowerLeg  *
          └─ RightFoot  *
-            └─ RightToes
+            └─ RightToes  *
 ```
+
+pmx2godot itself only reports 15 of the `*` slots as `REQUIRED` in `_tree.txt` (`Hips`, `Spine`, `Head`, both arms: upper arm, lower arm, hand, both legs: upper leg, lower leg, foot). A missing `*` slot outside those 15 is not an error for the tool, but fill it when your model has the bone.
 
 Each slot must lie **below** the previous slot of its chain in your model's hierarchy (a slot may be skipped, but the order may not be reversed). That is the check behind "consistent" in the detection below. Every other bone of your model (hair, skirt, ribbons, twist and helper bones, ...) stays where it is, as an ordinary child of one of these bones. `<name>_tree.txt` (section 4) prints your own model's full tree and marks the slot bones with `*`.
 
