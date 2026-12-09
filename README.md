@@ -258,9 +258,51 @@ Exit code is `0` when every model converted, `2` when one failed or no `.pmx` wa
 
 ---
 
-## 6. How the humanoid bones are found
+## 6. The humanoid bone tree and how the bones are found
 
-Godot's humanoid profile has 56 slots (hips, spine, arms, fingers, legs, ...). Two detectors can fill them:
+### The humanoid bone tree
+
+Godot's humanoid profile has 56 slots. This is the main tree they form, starting at `Root`. The names are Godot's slot names, not your bone names (the BoneMap connects the two). `*` = one of the 15 required slots. All other slots are optional, and a model may skip some of them (for example `Chest`, `UpperChest` or `Root`).
+
+```
+Root
+└─ Hips  *
+   ├─ Spine  *
+   │  └─ Chest
+   │     └─ UpperChest
+   │        ├─ Neck
+   │        │  └─ Head  *
+   │        │     ├─ LeftEye
+   │        │     ├─ RightEye
+   │        │     └─ Jaw
+   │        ├─ LeftShoulder
+   │        │  └─ LeftUpperArm  *
+   │        │     └─ LeftLowerArm  *
+   │        │        └─ LeftHand  *
+   │        │           ├─ LeftThumbMetacarpal → LeftThumbProximal → LeftThumbDistal
+   │        │           ├─ LeftIndexProximal → LeftIndexIntermediate → LeftIndexDistal
+   │        │           ├─ LeftMiddleProximal → LeftMiddleIntermediate → LeftMiddleDistal
+   │        │           ├─ LeftRingProximal → LeftRingIntermediate → LeftRingDistal
+   │        │           └─ LeftLittleProximal → LeftLittleIntermediate → LeftLittleDistal
+   │        └─ RightShoulder
+   │           └─ RightUpperArm  *
+   │              └─ RightLowerArm  *
+   │                 └─ RightHand  *   (+ 15 finger bones: the same as the left hand, with "Right")
+   ├─ LeftUpperLeg  *
+   │  └─ LeftLowerLeg  *
+   │     └─ LeftFoot  *
+   │        └─ LeftToes
+   └─ RightUpperLeg  *
+      └─ RightLowerLeg  *
+         └─ RightFoot  *
+            └─ RightToes
+```
+
+Each slot must lie **below** the previous slot of its chain in your model's hierarchy (a slot may be skipped, but the order may not be reversed). That is the check behind "consistent" in the detection below. Every other bone of your model (hair, skirt, ribbons, twist and helper bones, ...) stays where it is, as an ordinary child of one of these bones. `<name>_tree.txt` (section 4) prints your own model's full tree and marks the slot bones with `*`.
+
+### How the slots are found
+
+Two detectors can fill the 56 slots:
 
 - **names**: Japanese, English, Blender and Mixamo style names (`上半身`, `UpperArm_L`, `mixamorig:LeftHand`, ...).
 - **structure**: ignores names and uses only the hierarchy, the bone positions and the vertex weights. Legs are two mirrored branches that reach the floor. Hips are where legs and trunk meet. The trunk runs up to the point where two mirrored arms branch off. The hand is the bone that fans out into five finger chains (thumb = the branch closest to the wrist). Left and right come from where the toes point. Helper, IK and control bones without weights are ignored.
