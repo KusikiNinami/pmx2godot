@@ -7,9 +7,9 @@ Turn an MMD model (`.pmx`) into a **T-posed humanoid `.glb` for Godot 4**, with 
 - Works on models with Japanese, English or unreadable bone names: the humanoid bones can be found from the bone hierarchy alone.
 
 ```
-your_model.pmx ──► pmx2godot.py ──► model_tpose.glb + model_bonemap.tres
+your_model.pmx --> pmx2godot.py --Result--> model_tpose.glb + model_bonemap.tres
                                          │
-        any animation .glb ──► bake_animations.py ──► model_anim.glb  (repeat as often as you like)
+        any animation .glb --> bake_animations.py --> model_anim.glb  (repeat as often as you like)
                                          │
                                        Godot
 ```
@@ -104,9 +104,9 @@ Run either script **without arguments** to open its GUI.
 
 ## 3. Step by step
 
-### Step 1: get a usable PMX
+### Step 1: get a usable PMX or GLB
 
-- The file must be **PMX** (`.pmx`). Old `.pmd` is not supported: open it in PMXEditor or Blender (mmd_tools) and save as `.pmx`.
+- The file must be **PMX** or **GLB** (`.pmx` or `.glb`). Old `.pmd` is not supported: open it in PMXEditor or Blender (mmd_tools) and export as `.pmx` or `.glb`.
 - Keep the textures next to the `.pmx` (sub-folders are fine). Missing textures are reported in the log and those materials get a plain colour.
 - You can give a `.pmx`, a `.zip` containing models, or a folder with several models. Each model gets its own output folder.
 
@@ -163,22 +163,14 @@ python pmx2godot.py --update-bonemap EDITED.glb --bonemap out/Hero/Hero_bonemap.
 python bake_animations.py MODEL.glb ANIM_1.glb ANIM_2.glb ANIM_FOLDER OUT.glb
 ```
 
-- `MODEL.glb`: the character, normally `<name>_tpose.glb`. Its bone map is read from `<name>_bonemap.tres` next to it (or give `--bonemap FILE`).
+- `MODEL.glb`: the character, normally `<name>_tpose.glb`. Its bone map is read from `<name>_bonemap.tres` next to it (or give `--bonemap FILE`) (its optional to add the `<name>_bonemap.tres`).
 - Animation sources: any number of `.glb` files and/or folders (searched recursively). A source may have a mesh or not.
 - `OUT.glb`: the character with the animations added. **Animations already in the model are kept**, so you can bake in several rounds:
-
-```
-python bake_animations.py Hero_tpose.glb mixamo/ Hero_anim.glb
-python bake_animations.py Hero_anim.glb more_animations/ Hero_anim2.glb
-```
 
   Use `--replace` to remove the existing animations first.
 - Same animation name twice: the second one becomes `name_2`. A file with a single animation is named after the file. In a file with several animations, generic names (`mixamo.com`, `Take 001`, ...) get the file name as a prefix.
 - `--in-place` removes the horizontal travel of the Root bone (of the Hips when the source has no root bone). Useful for walk cycles you move in code.
 
-How it works: the source skeleton is matched to the 56 Godot humanoid slots (by name for Mixamo, Unreal / Quaternius UAL, VRoid / VRM, Godot and Blender style names, or by a `_bonemap.tres` next to the source). Every frame the world-space rotation change of each limb is applied to the matching bone of your model, corrected for the difference between the two rest poses (A-pose vs T-pose). Hip travel is scaled by the leg-length ratio. A source that faces the other way is turned (printed in the log). Bones that are not humanoid slots (hair, skirt, ribbons) get **no track**, so a spring-bone simulator or physics can move them.
-
-The log prints the mapping as a tree (`model bone [slot] <- source bone`). Read it once for each new source.
 
 **Source file with unusual bone names?** Make a BoneMap for it first. The baker reads it automatically:
 
@@ -194,7 +186,7 @@ The BoneMap must be called `<source name>_bonemap.tres` and sit in the same fold
 ### Step 6: Godot
 
 1. Copy the baked `.glb` into your project. Godot imports it. The animations appear in the scene's `AnimationPlayer`. No BoneMap is needed for the baked file.
-2. To use Godot's own retargeting instead: double-click `<name>_tpose.glb` (Advanced Import Settings), select the `Skeleton3D` node, open *Retarget > Bone Map* and load `<name>_bonemap.tres`.
+2. To use Godot's own retargeting instead: double-click `<name>.glb` (Advanced Import Settings), select the `Skeleton3D` node, open *Retarget > Bone Map* and load `<name>_bonemap.tres` (recommended).
 3. **Hair / skirt physics** (Godot 4.4 or newer): add a `SpringBoneSimulator3D` as a child of the `Skeleton3D`. `<name>_springbones.txt` lists the chains (root bone and end bone). Godot supports only straight chains root → end. A one-bone chain needs *Extend End Bone*. Add `SpringBoneCollision3D` nodes on the body; the file suggests which bones to use.
 
 Test one animation in Godot before you bake a whole library.
