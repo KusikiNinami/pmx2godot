@@ -26,7 +26,7 @@ Most scripts take a `WORKDIR` argument. The layout the scripts expect:
 ```
 WORKDIR/
 ├─ model/
-│  └─ Carlotta.glb          the skinned humanoid test model used for the results below
+│  └─ <name>.glb          the skinned humanoid test model used for the results below
 └─ anims/
    ├─ UAL1_Standard.glb     animation pack 1 (Quaternius Universal Animation Library, standard)
    └─ UAL2_Standard.glb     animation pack 2
