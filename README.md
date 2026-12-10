@@ -74,11 +74,12 @@ Run either script **without arguments** to open its GUI.
 
 ## 3. Step by step
 
-### Step 1: get a usable PMX or GLB
+### Step 1: get a usable PMX
 
-- The file must be **PMX** or **GLB** (`.pmx` or `.glb`). Old `.pmd` is not supported: open it in PMXEditor or Blender (mmd_tools) and export as `.pmx` or `.glb`.
+- The conversion (step 2) needs a **PMX** file (`.pmx`). Old `.pmd` is not supported: open it in PMXEditor or Blender (mmd_tools) and save it as `.pmx`.
 - Keep the textures next to the `.pmx` (sub-folders are fine). Missing textures are reported in the log and those materials get a plain colour.
 - You can give a `.pmx`, a `.zip` containing models, or a folder with several models. Each model gets its own output folder.
+- A `.glb` is not an input of the conversion. It is used later: to refresh a BoneMap after you edited the rig (step 4) and as model or animation source for the baker (step 5).
 
 ### Step 2: convert
 
