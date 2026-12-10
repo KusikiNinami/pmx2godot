@@ -149,9 +149,9 @@ python3 -I tests/stress.py WORKDIR
 Names do not matter (detection and baking on scrambled names):
 
 ```
-python3 -I tests/scramble.py WORKDIR WORKDIR/model/Carlotta.glb WORKDIR/model/Carlotta_scr.glb
-python3 pmx2godot.py --update-bonemap WORKDIR/model/Carlotta_scr.glb --bonemap WORKDIR/model/Carlotta_scr_bonemap.tres
-python3 -I tests/cmp_scr.py WORKDIR/model/Carlotta.glb WORKDIR/model/Carlotta_scr_bonemap.tres WORKDIR/model/Carlotta_bonemap.tres
+python3 -I tests/scramble.py WORKDIR WORKDIR/model/<name>.glb WORKDIR/model/<name>scr.glb
+python3 pmx2godot.py --update-bonemap WORKDIR/model/<name>_scr.glb --bonemap WORKDIR/model/<name>_scr_bonemap.tres
+python3 -I tests/cmp_scr.py WORKDIR/model/<name>.glb WORKDIR/model<name>_scr_bonemap.tres WORKDIR/model/<name>_bonemap.tres
 ```
 
 Scramble the animation packs the same way, make a BoneMap for each scrambled pack with `--update-bonemap` (explicit `--bonemap`, see the main README), bake both the named and the scrambled set onto the model with `bake_animations.py`, then `cmp_bake.py` the two results.
@@ -159,8 +159,8 @@ Scramble the animation packs the same way, make a BoneMap for each scrambled pac
 Mode 1 on a synthetic PMX:
 
 ```
-python3 -I tests/gen_pmx.py WORKDIR WORKDIR/model/Carlotta.glb Carlotta_synth.pmx orig
-python3 pmx2godot.py Carlotta_synth.pmx out
+python3 -I tests/gen_pmx.py WORKDIR WORKDIR/model/<name>.glb <name>_synth.pmx orig
+python3 pmx2godot.py <name>_synth.pmx out
 ```
 
 ## Results
