@@ -79,7 +79,7 @@ Run either script **without arguments** to open its GUI.
 - The conversion (step 2) needs a **PMX** file (`.pmx`). Old `.pmd` is not supported: open it in PMXEditor or Blender (mmd_tools) and save it as `.pmx`.
 - Keep the textures next to the `.pmx` (sub-folders are fine). Missing textures are reported in the log and those materials get a plain colour.
 - You can give a `.pmx`, a `.zip` containing models, or a folder with several models. Each model gets its own output folder.
-- A `.glb` is not an input of the conversion. It is used later: to refresh a BoneMap after you edited the rig (step 4) and as model or animation source for the baker (step 5).
+- A `.glb` is not an input of the conversion. It is used later: to make or refresh a BoneMap (step 4) and as model or animation source for the baker (step 5).
 
 ### Step 2: convert
 
@@ -104,9 +104,19 @@ Open two of the generated files:
 
 Eyes, jaw and fingers may be empty. The other slots (marked `*` in the [bone tree](#the-humanoid-bone-tree)) should be filled when your model has those bones.
 
-### Step 4 (optional): edit the rig, then refresh the BoneMap
+### Step 4 (optional): make or refresh a BoneMap from a GLB
 
-If you reorganise bones in Blender (or any DCC) and export a new `.glb`, you do not have to start over. Update the BoneMap from the edited file:
+`--update-bonemap` reads any `.glb` with a skeleton and writes a BoneMap for it. It needs no `.tres` as input, so it has two uses.
+
+**A. Make a BoneMap from scratch.** Give it only the GLB. Nothing from step 2 is required, and the GLB does not have to come from this tool:
+
+```
+python pmx2godot.py --update-bonemap MyRig.glb
+```
+
+This writes `MyRig_bonemap.tres` next to the GLB. If that folder already holds another BoneMap, add `--bonemap MyRig_bonemap.tres` (a name that does not exist yet) so the other one is not touched. Use it for a rig you built or edited in Blender, or for an animation source with unusual bone names (see step 5). The one condition: **the exporter must keep every bone.** Detection can only map bones that are in the file, so turn off options such as Blender's *Export Deformation Bones Only* when you export.
+
+**B. Refresh an existing BoneMap** after you reorganised bones and exported a new `.glb`:
 
 ```
 python pmx2godot.py --update-bonemap EDITED.glb --bonemap out/Hero/Hero_bonemap.tres
@@ -114,6 +124,9 @@ python pmx2godot.py --update-bonemap EDITED.glb --bonemap out/Hero/Hero_bonemap.
 
 - Entries whose bone still exists are kept (including entries you edited by hand).
 - The rest are detected again. The report prints `+` added, `~` changed, `-` lost.
+
+Details for both:
+
 - Without `--bonemap` it looks for `<glb name>_bonemap.tres` in the GLB's folder, or the **only** `*_bonemap.tres` there, and writes a new one if there is none. **Careful:** if a GLB sits in a folder that already holds one other BoneMap (for example your model's output folder), that BoneMap would be picked and changed. Give `--bonemap` explicitly, or keep each GLB in its own folder.
 - `--fresh-bonemap` ignores the old file and starts from scratch.
 - After the update the result is checked. A `warning:` line appears if a slot sits on the wrong branch or two slots share one bone.
@@ -207,8 +220,8 @@ The GUI has two tabs: **1. PMX ke GLB T-pose** (mode 1, the conversion, button *
 | `--blend-alpha` | (CLI only) | alpha blending instead of cut-out for textures with alpha |
 | `--no-glb` | (CLI only) | write only the reports and the BoneMap |
 | `--no-preview` | Tab 1: checkbox *Tulis preview PNG* (write preview PNG), on by default | skip `_preview.png` |
-| `--update-bonemap GLB` | Tab 2: *GLB hasil edit* (edited GLB) | mode 2: update a BoneMap from a GLB, see step 4 |
-| `--bonemap FILE` | Tab 2: *BoneMap lama (opsional)* (old BoneMap) | with `--update-bonemap`: the `.tres` to update |
+| `--update-bonemap GLB` | Tab 2: *GLB hasil edit* (edited GLB) | mode 2: make a BoneMap from a GLB, or update one, see step 4 |
+| `--bonemap FILE` | Tab 2: *BoneMap lama (opsional)* (old BoneMap) | with `--update-bonemap`: the `.tres` to update and write. Leave it empty to make a new one next to the GLB |
 | `--gui` | | open the GUI |
 
 Exit code is `0` when every model converted, `2` when one failed or no `.pmx` was found.
