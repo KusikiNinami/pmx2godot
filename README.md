@@ -24,26 +24,20 @@ your_model.pmx --> pmx2godot.py --Result--> model_tpose.glb + model_bonemap.tres
 2. [Quick start](#2-quick-start)
 3. [Step by step](#3-step-by-step)
 4. [Output files](#4-output-files)
-5. [Options](#5-options)
-6. [How the humanoid bones are found](#6-how-the-humanoid-bones-are-found)
+5. [Options (command line and GUI)](#5-options-command-line-and-gui)
+6. [The humanoid bone tree and detection](#6-the-humanoid-bone-tree-and-detection)
 7. [Bone names](#7-bone-names)
-8. [Troubleshooting](#8-troubleshooting)
-9. [Limits](#9-limits)
-10. [What was tested](#10-what-was-tested)
-11. [License](#11-license)
+8. [Troubleshooting and limits](#8-troubleshooting-and-limits)
+9. [License](#9-license)
 
 ---
 
 ## 1. Requirements and install
 
-| | needed for |
-|---|---|
-| Python 3.8 or newer | everything |
-| `numpy` | everything |
-| `pillow` (optional) | `_preview.png`, and converting `.tga` / `.bmp` textures to PNG. Without it only PNG and JPEG textures are embedded and no preview is drawn |
-| `tkinter` (optional) | the GUI only |
+- Python 3.8 or newer and `numpy`: needed for everything.
+- Optional: `pillow` (for `_preview.png` and for converting `.tga` / `.bmp` textures to PNG; without it only PNG and JPEG textures are embedded and no preview is drawn) and `tkinter` (the GUI only).
 
-**Linux (recommended): install from your distro's package manager.** No virtual environment needed, and the tools then run with the system Python:
+**Linux: install from your distro's package manager** (no virtual environment needed):
 
 | distro | command (numpy + pillow + tkinter) |
 |---|---|
@@ -51,39 +45,15 @@ your_model.pmx --> pmx2godot.py --Result--> model_tpose.glb + model_bonemap.tres
 | Debian / Ubuntu | `sudo apt install python3-numpy python3-pil python3-tk` |
 | Fedora | `sudo dnf install python3-numpy python3-pillow python3-tkinter` |
 
-**Windows, macOS, or any system without those packages: use pip.**
+**Windows, macOS or any other system: use pip** (`python3` on macOS, `py` on Windows if `python` is not found). `tkinter` comes with the python.org installers.
 
 ```
 python -m pip install numpy pillow
 ```
 
-Use `python3` instead of `python` on Linux and macOS, and `py` on Windows if `python` is not found.
+If pip refuses to install system-wide, use the package manager above or a virtual environment: `python3 -m venv .venv`, activate it (`source .venv/bin/activate`, fish: `source .venv/bin/activate.fish`, Windows: `.venv\Scripts\activate`), then run the pip line.
 
-If pip refuses to install system-wide (recent Debian, Ubuntu, Fedora, Arch), use the package manager above, or a virtual environment:
-
-```
-python3 -m venv .venv
-```
-
-| shell | activate |
-|---|---|
-| bash / zsh | `source .venv/bin/activate` |
-| fish | `source .venv/bin/activate.fish` |
-| Windows (cmd / PowerShell) | `.venv\Scripts\activate` |
-
-then run the `pip install` line above.
-
-`tkinter` ships with the python.org installers for Windows and macOS. On Linux it is included in the package-manager commands above (the `tk` / `python3-tk` / `python3-tkinter` part). A virtual environment created with `python3 -m venv` can use it too once it is installed on the system.
-
-Download the repository (`git clone https://github.com/KusikiNinami/pmx2godot` or the ZIP button) and keep these files together in one folder:
-
-```
-pmx2godot.py
-bake_animations.py
-names_profile.json     (optional, bone naming style, see section 7)
-```
-
-`tests/` holds the developer test scripts (section 10) and `LICENSE` is the GPL-3.0 text. You do not need either to use the tools.
+Get the code with `git clone https://github.com/KusikiNinami/pmx2godot` (or the ZIP button) and keep `pmx2godot.py`, `bake_animations.py` and `names_profile.json` (optional, see section 7) in one folder. `tests/` holds developer scripts ([tests/README.md](tests/README.md)) and `LICENSE` is the GPL-3.0 text; you do not need either to use the tools.
 
 ---
 
@@ -124,22 +94,12 @@ python pmx2godot.py MyCharacter.pmx out --height 1.6         # scale the model t
 python pmx2godot.py models.zip out                           # every .pmx in the zip
 ```
 
-The log shows what happened. Look for these lines:
-
-```
-  humanoid slots found: NN / 56
-  slot detection: names            <- or "structure"
-  Left arm: 35.0 deg below horizontal -> 0.0 deg
-  Left leg pivots fixed: knee ..., ankle ...         <- only when they were collapsed
-  wrote Hero_tpose.glb (... bones, ... morph targets, ... materials)
-```
-
 ### Step 3: check the result
 
 Open two of the generated files:
 
 - **`<name>_preview.png`**: front and side picture. Red lines = humanoid bones found. The arms should be horizontal and the legs should have visible knees.
-- **`<name>_tree.txt`**: the whole bone tree. `*` marks a humanoid slot. The top of the file lists **warnings** (missing required slots, bones that carry weights outside the humanoid, long cloth chains). Fix anything listed under `REQUIRED humanoid slots not found` before you continue (see [Troubleshooting](#8-troubleshooting)).
+- **`<name>_tree.txt`**: the whole bone tree. `*` marks a humanoid slot. The top of the file lists **warnings** (missing required slots, bones that carry weights outside the humanoid, long cloth chains). Fix anything listed under `REQUIRED humanoid slots not found` before you continue (see [Troubleshooting](#8-troubleshooting-and-limits)).
 
 Eyes, jaw and fingers may be empty. The other slots (marked `*` in the [bone tree](#the-humanoid-bone-tree)) should be filled when your model has those bones.
 
@@ -212,36 +172,42 @@ What it changes in the model: arms to T-pose (on by default), legs only with `--
 
 ---
 
-## 5. Options
+## 5. Options (command line and GUI)
+
+Version 2.1. Both scripts work from the command line and have a GUI: run the script **without arguments** (or `pmx2godot.py --gui`). The tables show the GUI control that belongs to each command-line option.
 
 ### pmx2godot.py
 
-`python pmx2godot.py INPUT OUTPUT [options]`. The GUI labels are currently in Indonesian; the middle column tells you which label belongs to which option. Several GUI items are checkboxes that are switched **on** by default and are the inverse of the `--no-...` / `--keep-...` flags (T-pose lengan, Perbaiki pivot kaki, Buang bone helper, Morph wajah, Tulis preview PNG).
+`python pmx2godot.py INPUT OUTPUT [options]`
 
-| option | GUI label | meaning |
+The GUI has two tabs: **1. PMX ke GLB T-pose** (mode 1, the conversion, button *Konversi*) and **2. Perbarui bonemap dari GLB** (mode 2, button *Perbarui bonemap*). Its labels are in Indonesian; the English meaning is given below, and every control also has a description line in the GUI. Checkboxes that are switched **on** by default are the inverse of the `--no-...` / `--keep-...` flags.
+
+| option | GUI control | meaning |
 |---|---|---|
-| `--name NAME` | Nama output | output name, default is the `.pmx` file name. Use it with a single model only: with several models they would all get the same name |
-| `--names FILE` | File nama bone | a names json (PMX name → GLB name), see section 7 |
+| `INPUT` | Tab 1: *Input (.pmx / .zip / folder)* | a `.pmx`, a `.zip` with models, or a folder with models |
+| `OUTPUT` | Tab 1: *Folder output* | output folder (one sub-folder per model) |
+| `--name NAME` | Tab 1: *Nama output* (output name) | output name, default is the `.pmx` file name. Use it with a single model only: with several models they would all get the same name |
+| `--names FILE` | Tab 1: *File nama bone* (bone names file) | a names json (PMX name → GLB name), see section 7 |
 | `--profile FILE` | (CLI only) | naming profile, default `names_profile.json` next to the script |
-| `--detect auto\|names\|structure` | Deteksi bone humanoid | how humanoid bones are found, see section 6 |
+| `--detect auto\|names\|structure` | Tabs 1 and 2: *Deteksi bone humanoid* (humanoid bone detection), a drop-down | how the humanoid bones are found, see section 6 |
 | `--map-file FILE` | (CLI only) | JSON `{"LeftUpperArm": "PMX bone name", ...}` to force slots. Those slots are never changed by detection |
-| `--no-tpose` | T-pose lengan | keep the original arm pose |
-| `--arm-angle DEG` | Sudut lengan | degrees **below horizontal**, default `0` (straight T-pose) |
-| `--straighten-legs` | Luruskan kaki | rotate the legs to vertical (off by default, only needed when the legs lean noticeably) |
-| `--no-fix-pivots` | Perbaiki pivot kaki | do not repair knee / ankle pivots that collapsed onto the hip |
-| `--knee-height M` | Tinggi lutut | knee height in metres above the lowest vertex (default automatic) |
-| `--ankle-height M` | Tinggi pergelangan | same for the ankle |
-| `--keep-helpers` | Buang bone helper mmd_tools | keep `_dummy_*` / `_shadow_*` bones |
-| `--spring-prefix A,B` | Prefix rantai spring | chain prefixes for `_springbones.txt`, default `Hair_,髪_` |
-| `--fresh-bonemap` | Buat ulang bonemap dari nol (tab 1), Abaikan bonemap lama (tab 2) | write a new BoneMap instead of updating the existing one, in both modes |
-| `--scale S` | Skala | metres per MMD unit, default `0.08` |
+| `--no-tpose` | Tab 1: checkbox *T-pose lengan* (arm T-pose), on by default | keep the original arm pose |
+| `--arm-angle DEG` | Tab 1: *Sudut lengan (derajat)* (arm angle) | degrees **below horizontal**, default `0` (straight T-pose) |
+| `--straighten-legs` | Tab 1: checkbox *Luruskan kaki* (straighten legs), off by default | rotate the legs to vertical (only needed when the legs lean noticeably) |
+| `--no-fix-pivots` | Tab 1: checkbox *Perbaiki pivot kaki* (fix leg pivots), on by default | do not repair knee / ankle pivots that collapsed onto the hip |
+| `--knee-height M` | Tab 1: *Tinggi lutut (m)* (knee height) | knee height in metres above the lowest vertex (default automatic) |
+| `--ankle-height M` | Tab 1: *Tinggi pergelangan (m)* (ankle height) | same for the ankle |
+| `--keep-helpers` | Tab 1: checkbox *Buang bone helper mmd_tools* (drop mmd_tools helper bones), on by default | keep `_dummy_*` / `_shadow_*` bones |
+| `--spring-prefix A,B` | Tab 1: *Prefix rantai spring* (spring chain prefix) | chain prefixes for `_springbones.txt`, default `Hair_,髪_` |
+| `--fresh-bonemap` | Tab 1: checkbox *Buat ulang bonemap dari nol* (rebuild BoneMap from scratch). Tab 2: checkbox *Abaikan bonemap lama* (ignore old BoneMap) | write a new BoneMap instead of updating the existing one, in both modes |
+| `--scale S` | Tab 1: *Skala (meter per unit PMX)* (scale) | metres per MMD unit, default `0.08` |
 | `--height M` | (CLI only) | scale the model to this height in metres instead of using `--scale` |
-| `--no-morphs` | Morph wajah di GLB | leave facial morphs out |
+| `--no-morphs` | Tab 1: checkbox *Morph wajah di GLB* (face morphs in the GLB), on by default | leave facial morphs out |
 | `--blend-alpha` | (CLI only) | alpha blending instead of cut-out for textures with alpha |
 | `--no-glb` | (CLI only) | write only the reports and the BoneMap |
-| `--no-preview` | Tulis preview PNG | skip `_preview.png` |
-| `--update-bonemap GLB` | tab 2 | mode 2: update a BoneMap from a GLB, see step 4 |
-| `--bonemap FILE` | BoneMap lama | with `--update-bonemap`: the `.tres` to update |
+| `--no-preview` | Tab 1: checkbox *Tulis preview PNG* (write preview PNG), on by default | skip `_preview.png` |
+| `--update-bonemap GLB` | Tab 2: *GLB hasil edit* (edited GLB) | mode 2: update a BoneMap from a GLB, see step 4 |
+| `--bonemap FILE` | Tab 2: *BoneMap lama (opsional)* (old BoneMap) | with `--update-bonemap`: the `.tres` to update |
 | `--gui` | | open the GUI |
 
 Exit code is `0` when every model converted, `2` when one failed or no `.pmx` was found.
@@ -250,15 +216,24 @@ Exit code is `0` when every model converted, `2` when one failed or no `.pmx` wa
 
 `python bake_animations.py MODEL.glb ANIMS... OUT.glb [options]`
 
-| option | meaning |
-|---|---|
-| `--bonemap FILE` | BoneMap of the model. Default: `<name>_bonemap.tres` next to it (a trailing `_tpose` / `_anim` in the model's file name is ignored), or the only `*_bonemap.tres` in that folder. Without a BoneMap the bone names are detected |
-| `--replace` | remove the animations already in the model first |
-| `--in-place` | remove horizontal root travel |
+The GUI is in English. After you choose the model it fills in `<model>_anim.glb` as the output name.
+
+| option | GUI control | meaning |
+|---|---|---|
+| `MODEL.glb` | *Model (.glb)* | the character, normally `<name>_tpose.glb` |
+| `ANIMS...` | *Animations* list, buttons *Add files*, *Add folder*, *Clear* | animation `.glb` files and/or folders |
+| `OUT.glb` | *Output (.glb)* | the result |
+| `--bonemap FILE` | *BoneMap (optional)* | BoneMap of the model. Default: `<name>_bonemap.tres` next to it (a trailing `_tpose` / `_anim` in the model's file name is ignored), or the only `*_bonemap.tres` in that folder. Without a BoneMap the bone names are detected |
+| `--replace` | checkbox *replace: remove the animations already in the model first* | remove the animations already in the model first |
+| `--in-place` | checkbox *in place (remove horizontal root travel)* | remove horizontal root travel |
+
+The button is *Bake animations*.
+
+Five pmx2godot options exist only on the command line (`--profile`, `--map-file`, `--height`, `--blend-alpha`, `--no-glb`).
 
 ---
 
-## 6. The humanoid bone tree and how the bones are found
+## 6. The humanoid bone tree and detection
 
 ### The humanoid bone tree
 
@@ -300,20 +275,19 @@ Root  *
 
 pmx2godot itself only reports 15 of the `*` slots as `REQUIRED` in `_tree.txt` (`Hips`, `Spine`, `Head`, both arms: upper arm, lower arm, hand, both legs: upper leg, lower leg, foot). A missing `*` slot outside those 15 is not an error for the tool, but fill it when your model has the bone.
 
-Each slot must lie **below** the previous slot of its chain in your model's hierarchy (a slot may be skipped, but the order may not be reversed). That is the check behind "consistent" in the detection below. Every other bone of your model (hair, skirt, ribbons, twist and helper bones, ...) stays where it is, as an ordinary child of one of these bones. `<name>_tree.txt` (section 4) prints your own model's full tree and marks the slot bones with `*`.
+Each slot must lie **below** the previous slot of its chain in your model's hierarchy (a slot may be skipped, but the order may not be reversed). That is the check behind "consistent" in the `--detect` description below. Every other bone of your model (hair, skirt, ribbons, twist and helper bones, ...) stays where it is, as an ordinary child of one of these bones. `<name>_tree.txt` (section 4) prints your own model's full tree and marks the slot bones with `*`.
 
-### How the slots are found
+### `--detect`
 
-Two detectors can fill the 56 slots:
+`--detect auto|names|structure` decides how pmx2godot finds the humanoid slots in your model. In the GUI it is the *Deteksi bone humanoid* drop-down.
 
-- **names**: Japanese, English, Blender and Mixamo style names (`上半身`, `UpperArm_L`, `mixamorig:LeftHand`, ...).
-- **structure**: ignores names and uses only the hierarchy, the bone positions and the vertex weights. Legs are two mirrored branches that reach the floor. Hips are where legs and trunk meet. The trunk runs up to the point where two mirrored arms branch off. The hand is the bone that fans out into five finger chains (thumb = the branch closest to the wrist). Left and right come from where the toes point. Helper, IK and control bones without weights are ignored.
+| value | what it does |
+|---|---|
+| `auto` (default) | Uses the **names** when they give a complete and consistent humanoid (all 15 required slots, every chain descends in the hierarchy, left and right on the correct sides). Otherwise the **hierarchy** decides, and what one side lacks (fingers, toes, shoulders, ...) is filled in from the other when it fits. |
+| `names` | Names only: Japanese, English, Blender and Mixamo style (`上半身`, `UpperArm_L`, `mixamorig:LeftHand`, ...). |
+| `structure` | Names are ignored. Uses the parent/child hierarchy, the bone positions and the vertex weights. Handy to test a rig whose names you do not trust. |
 
-`--detect auto` (the default): the names win when they give a **complete and consistent** humanoid (all 15 required slots, every chain really descends in the hierarchy, left and right on the correct sides). Otherwise the hierarchy decides, and whatever one side lacks (fingers, toes, shoulders, ...) is filled in from the other when it fits. The log says which one decided (`slot detection: names|structure`).
-
-`--detect names` and `--detect structure` force one of them. `structure` is handy to test a rig whose names you do not trust.
-
-What the hierarchy detector needs: a normal standing humanoid (Y up, arms may point anywhere), a mesh with weights (it still works on clean rigs without weights, less reliably), and real joint positions. Eyes are only taken from names, and the jaw is not detected at all (both are optional in Godot). Set them with `--map-file` or by editing the `.tres` if you need them.
+The log line `slot detection: names|structure` tells you which one decided. The hierarchy mode needs a standing humanoid (Y up, arms may point anywhere), real joint positions and, preferably, a mesh with weights (it also works without, less reliably). See the limits in section 8.
 
 ---
 
@@ -343,7 +317,7 @@ Save it as e.g. `godot_names.json` and run with `--profile godot_names.json` (or
 
 ---
 
-## 8. Troubleshooting
+## 8. Troubleshooting and limits
 
 **`_tree.txt` says `REQUIRED humanoid slots not found`**
 Run once with `--detect structure`. If that is also wrong, force the slots:
@@ -361,9 +335,6 @@ Some PMX exports put the knee and ankle bone heads on the hip. pmx2godot repairs
 python pmx2godot.py model.pmx out --knee-height 0.54 --ankle-height 0.11
 ```
 
-**Arms look stretched at the armpits**
-The T-pose uses ordinary skinning, so some stretching under the arms is normal. A small angle such as `--arm-angle 15` may reduce it. The baker corrects for whatever rest pose the model has.
-
 **Textures are missing (plain colour)**
 The log says how many texture files were not found. Keep the textures next to the `.pmx` (same folder or sub-folders), or convert from a `.zip` that contains them.
 
@@ -376,9 +347,6 @@ The source uses unusual names. Make a BoneMap for it (step 5, `--update-bonemap 
 **The baker says `the model has no Hips bone in its bone map / names`**
 It did not find the model's BoneMap. Use the `<name>_tpose.glb` made by `pmx2godot.py` with its `_bonemap.tres` next to it, or pass `--bonemap FILE`.
 
-**`ModuleNotFoundError: No module named 'numpy'`**
-Install the requirements (section 1), inside the virtual environment if you made one.
-
 **The character walks away or drifts in place**
 Use `--in-place`. If the source faces another way, the log says `source faces another way: turned ... deg`; that is handled automatically.
 
@@ -388,39 +356,22 @@ By design: bones without a source counterpart get no animation track. Use `Sprin
 **`... is not a PMX file`**
 It is probably a `.pmd`. Open it in PMXEditor or Blender with mmd_tools and save as `.pmx`.
 
-**Long list of warnings about cloth bones**
-Hundreds of skirt or clothing bones with only a few weighted vertices each are kept as they are. The warning tells you they are not good spring-bone candidates. Clean them up in your DCC if you want physics for them.
-
 **Something else is wrong**
 Open an issue and attach the console log and `<name>_tree.txt` (not the model, if its license forbids sharing).
 
----
-
-## 9. Limits
+### Known limits
 
 - Not converted: MMD physics (rigid bodies, joints), toon / sphere / edge shading (the GLB keeps the diffuse texture), bone / flip / impulse morphs (the GLB has vertex and group morphs only).
-- Not handled by the hierarchy detector: rigs whose knee / ankle bone heads are piled on the hip (the name-based path plus pivot repair still apply), several characters in one skeleton, quadrupeds, and a rig that has control legs **and** no weights at all (nothing says which leg chain is the real one).
-- Eyes and jaw are not detected from the hierarchy. Eyes are found from names only, the jaw is never detected automatically.
+- The hierarchy detection (`--detect structure`) does not handle: rigs whose knee / ankle bone heads are piled on the hip (the name-based path plus the pivot repair still apply), several characters in one skeleton, quadrupeds, and a rig that has control legs **and** no weights at all (nothing says which leg chain is the real one). Eyes are found from names only and the jaw is never detected automatically; both are optional in Godot, set them with `--map-file` or in the `.tres`.
 - Bones with weights outside the humanoid slots (twist bones, for example) are not animated by the baker.
-- The T-pose uses linear blend skinning, so the armpit area can stretch a little.
+- The T-pose uses ordinary (linear blend) skinning, so the armpit area can stretch a little. A small `--arm-angle` such as `15` may reduce it. The baker corrects for whatever rest pose the model has.
 - Only `.glb` animation sources are read. FBX and plain `.gltf` must be exported to `.glb` first.
+- Cloth or skirt bones with only a few weighted vertices each are kept as they are. `<name>_tree.txt` warns that they are not good spring-bone candidates; clean them up in your DCC if you want physics for them.
+
+What was tested, and how to repeat it: [tests/README.md](tests/README.md).
 
 ---
 
-## 10. What was tested
-
-- The conversion ran on several real PMX models without errors, and the results looked correct.
-- Output files, and baked files, pass the Khronos glTF validator with 0 errors.
-- Arm directions after the T-pose are exact, and only arm-weighted vertices move.
-- The baker puts the limb directions of the source on the model exactly (checked with synthetic sources). Quaternius UAL1 and UAL2 were baked as real sources.
-- Hierarchy detection: with every bone renamed to `b0000, b0001, ...` it finds the same slots as the name-based detection (eyes excluded), and baking the renamed animation packs onto the renamed model (with a BoneMap made by `--update-bonemap` for each source) gives the same animation data as the named bake. 26 of 27 synthetic rig mutations pass (control legs, twist bones, no clavicle, no toes, one or two spine bones, arms hanging down, rotated 180 degrees, scaled x100, twin tails, hands without fingers, no weights). The one failure is the case listed in section 9.
-
-Not covered by automated tests: the GUIs in a real window, importing the result in Godot (test one animation there before baking a whole library), and VRM / VRoid or Mixamo skeletons through the hierarchy detector. If a model fails, please report it.
-
-The scripts in `tests/` are the ones used for these checks (`stress.py` is the mutation test, `scramble.py` renames every bone, `cmp_bake.py` / `cmp_scr.py` compare results, `gen_pmx.py` builds a synthetic PMX). They are kept for reference: they expect a working folder with test rigs (a model `.glb` and the animation packs) that is **not** part of this repository. Most scripts have a usage line at the top; the others take the same working folder. They look for `pmx2godot.py` and `bake_animations.py` in the repository root, or in the folder given by the `P2G_TOOLS` environment variable.
-
----
-
-## 11. License
+## 9. License
 
 GNU General Public License v3.0, see [LICENSE](LICENSE). The license covers these scripts only, not the models you convert: follow the terms of each model's own license.
